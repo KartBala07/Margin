@@ -26,9 +26,9 @@ In Margin → **Canvas** → **Access token**:
 2. Paste your Canvas URL (`djusd.instructure.com`) and the token.
 3. Connect.
 
-The token is stored only in this browser's localStorage and is sent only to Canvas.
+The token is stored only in this browser's localStorage and is sent only to Canvas (or your bridge). Canvas sends no CORS headers, so a **hosted** page can't call its API directly — use the local app, a Worker bridge, or tab sync.
 
-Canvas sends no CORS headers, so browsers can't call its API from a hosted page. Two ways around that:
+Two ways around that:
 
 - **Local bridge (recommended on your Mac):** run `node bridge.mjs` (or double-click **Start Margin Bridge.command**). It serves this site at `http://127.0.0.1:8788` and proxies `/api/canvas`. The hosted page detects the bridge automatically and fills in `http://127.0.0.1:8788`.
 - **Hosted bridge:** deploy `proxy/worker.js` to a free Cloudflare Worker (or any proxy implementing the same contract) and paste its URL under **Advanced · bridge URL**.

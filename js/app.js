@@ -445,6 +445,11 @@
           <button class="btn" id="cvTest">Test token</button>
         </div>
         <div id="cvStatus" class="mini" style="margin-top:12px"></div>
+        ${!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `<div class="panel" style="margin-top:16px;padding:14px;border-color:var(--tan-line);background:var(--tan-soft)">
+          <b style="font-size:12.5px">Hosted page: Canvas blocks direct API calls.</b>
+          <p class="mini" style="margin:5px 0 10px">Open the local version — same app, token routed through the bridge on your Mac — or paste a Worker URL under Advanced.</p>
+          <button class="btn sm" data-act="open-local">Open local app</button>
+        </div>` : ""}
         <p class="mini" style="margin-top:14px">Stored in this browser's localStorage and sent only to Canvas (or your bridge). Revoke the token in Canvas any time.</p>
       </div>
 
@@ -531,7 +536,7 @@
       } catch (err) {
         btn.disabled = false; btn.textContent = "Connect Canvas";
         if (err.code === "CORS" || err.message === "NETWORK") {
-          setStatus("Canvas blocked the browser request (CORS). Start the bridge with `node bridge.mjs`, then set the bridge URL to http://127.0.0.1:8788 — or use “Sync from a tab”.", "bad");
+          setStatus("Canvas blocked the direct browser request (CORS). Open the local app from the panel above, add a bridge URL under Advanced, or use “Sync from a tab”.", "bad");
         } else {
           setStatus(err.message, "bad");
         }
@@ -542,6 +547,7 @@
       const conn = e.target.closest("[data-conn]")?.dataset.conn;
       if (conn) { go(`#/connect?tab=${conn}`); return; }
       const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "open-local") { window.location.href = "http://127.0.0.1:8788/#/connect"; return; }
       if (act === "show-token") {
         const t = root.querySelector("#cvToken");
         if (t) t.type = t.type === "password" ? "text" : "password";
@@ -582,23 +588,7 @@
     const bm = root.querySelector("#syncBookmarklet");
     if (bm) bm.addEventListener("click", (e) => { e.preventDefault(); toast("Drag it to your bookmarks bar, then click it on Canvas"); });
 
-    // If a local bridge is running, offer it automatically (hosted page → 127.0.0.1).
-    const proxEl = root.querySelector("#cvProxy");
-    if (proxEl && !proxEl.value && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 1800);
-      fetch("http://127.0.0.1:8788/health", { signal: ctrl.signal })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d && d.ok && proxEl) {
-            proxEl.value = "http://127.0.0.1:8788";
-            const hint = root.querySelector("#bridgeHint");
-            if (hint) hint.textContent = "Bridge detected on this Mac — token will route through it.";
-          }
-        })
-        .catch(() => {})
-        .finally(() => clearTimeout(timer));
-    }
+    const hosted = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     document.onkeydown = null;
   }
 
