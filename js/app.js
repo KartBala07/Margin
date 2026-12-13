@@ -532,6 +532,7 @@
 
   /* ---------------- boot ---------------- */
   function boot() {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     S.load();
     if (!S.hasCanvas()) S.loadDemo();
     $("#settingsBtn").addEventListener("click", openSettings);

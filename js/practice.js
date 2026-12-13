@@ -112,8 +112,10 @@
             if (idx === q.a) cls += " correct";
             else if (idx === s.picked) cls += " wrong";
           }
+          const mark = s.answered && idx === q.a ? "✓" : s.answered && idx === s.picked ? "✗" : letters[idx];
+          const note = s.answered && idx === q.a ? ' <span class="mini" style="color:var(--good)">correct</span>' : s.answered && idx === s.picked ? ' <span class="mini" style="color:var(--bad)">your answer</span>' : "";
           return `<button class="${cls}" data-opt="${idx}" ${s.answered ? "disabled" : ""}>
-            <span class="key">${letters[idx]}</span><span>${opt}</span></button>`;
+            <span class="key">${mark}</span><span>${opt}${note}</span></button>`;
         }).join("")}
       </div>
       ${s.answered ? `<div class="explain">
