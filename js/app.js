@@ -336,7 +336,9 @@
       </div>
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Today</h3><a class="mini link" href="#/plan">Plan</a></div>
-        ${nextExam ? `<div class="soon-row" style="border-top:1px solid var(--line);margin-top:8px"><div><div style="font-size:12.5px">${esc(nextExam.name)}</div><div class="mini dim">${esc((S.courseById(nextExam.course_id) || {}).name || "")}</div></div><span class="d">${daysLabel(nextExam.due_at)}</span></div>` : ""}
+        ${nextExam ? `<div class="mini dim" style="margin-top:12px;letter-spacing:.1em">NEXT TEST</div>
+        <div class="soon-row" style="margin-top:2px"><div><div style="font-size:12.5px">${esc(nextExam.name)}</div><div class="mini dim">${esc((S.courseById(nextExam.course_id) || {}).name || "")}</div></div><span class="d">${daysLabel(nextExam.due_at)}</span></div>` : ""}
+        <div class="mini dim" style="margin-top:12px;letter-spacing:.1em">YOUR TASKS</div>
         ${tasks.length ? tasks.slice(0, 4).map((t) => `<div class="task ${t.done ? "done" : ""}" data-task="${t.id}">
           <button class="check" data-toggle="${t.id}" aria-label="Toggle">✓</button>
           <div><div class="t-title">${esc(t.title)}</div><div class="t-meta">${t.courseId ? esc((S.courseById(t.courseId) || {}).name || "") : "Personal"}</div></div>
