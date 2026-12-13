@@ -403,12 +403,13 @@
     const bookmarklet = `javascript:(function(){var s=document.createElement('script');s.src='${base}js/canvas-sync.js?t='+Date.now();document.body.appendChild(s)})()`;
     const auth = Object.assign({ base: "", token: "", proxy: "" }, S.db.settings.canvasAuth || {});
     const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    const hosted = !local;
     const proxyDefault = auth.proxy || (local ? location.origin : "");
     const c = S.db.canvas;
     const tab = p.tab === "bookmark" ? "bookmark" : "token";
 
     const status = c.courses && c.courses.length
-      ? `<div class="status-ok"><span class="dot-live"></span>${c.demo ? "Sample data loaded" : "Connected"}</div>
+      ? `<div class="status-ok"><span class="dot-live ${c.demo ? "off" : ""}" style="${c.demo ? "background:var(--fog-32);box-shadow:none" : ""}"></span>${c.demo ? "Sample data — not your Canvas" : "Connected"}</div>
          <p class="muted" style="margin:10px 0 14px">${c.courses.length} classes · ${(c.assignments || []).length} assignments · ${(c.materials || []).length} materials${c.demo ? "" : " · " + timeAgo(c.syncedAt)}</p>
          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/">Open Today</a><button class="btn sm ghost" data-act="clear-canvas">${c.demo ? "Remove sample data" : "Disconnect"}</button></div>`
       : `<p class="muted">Nothing synced yet.</p><button class="btn primary sm" style="margin-top:12px" data-act="demo">Load sample data</button>`;
@@ -425,8 +426,8 @@
     ${tab === "token" ? `
     <div class="connect-grid">
       <div class="panel">
-        <h3 style="margin-bottom:6px">API token</h3>
-        <p class="mini" style="margin-bottom:14px">Canvas → Account → Settings → <b>New Access Token</b>. Name it “Margin”, leave the expiry blank or set one for finals.</p>
+        <h3 style="margin-bottom:6px">Access token</h3>
+        <p class="mini" style="margin-bottom:14px">Canvas → Account → Settings → <b>New Access Token</b>. Name it “Margin” and set an expiry for the end of finals week.</p>
         <label>Canvas URL</label>
         <input type="text" class="input" id="cvBase" placeholder="djusd.instructure.com" value="${esc(auth.base || "")}" spellcheck="false" />
         <label>Access token</label>
@@ -441,14 +442,16 @@
           <p class="mini dim" id="bridgeHint" style="margin-top:6px">Leave blank to talk to Canvas directly.</p>
         </details>
         <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-          <button class="btn primary" id="cvConnect">Connect Canvas</button>
-          <button class="btn" id="cvTest">Test token</button>
+          ${hosted && !proxyDefault
+            ? `<button class="btn primary" data-act="open-local">Open local app</button><button class="btn" id="cvConnect">Connect via bridge</button>`
+            : `<button class="btn primary" id="cvConnect">Connect Canvas</button>`}
+          <button class="btn ghost" id="cvTest">Test token</button>
         </div>
         <div id="cvStatus" class="mini" style="margin-top:12px"></div>
-        ${!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `<div class="panel" style="margin-top:16px;padding:14px;border-color:var(--tan-line);background:var(--tan-soft)">
-          <b style="font-size:12.5px">Hosted page: Canvas blocks direct API calls.</b>
-          <p class="mini" style="margin:5px 0 10px">Open the local version — same app, token routed through the bridge on your Mac — or paste a Worker URL under Advanced.</p>
-          <button class="btn sm" data-act="open-local">Open local app</button>
+        ${hosted ? `<div class="panel" style="margin-top:16px;padding:14px;border-color:var(--tan-line);background:var(--tan-soft)">
+          <b style="font-size:12.5px">Canvas blocks direct API calls from hosted pages.</b>
+          <p class="mini" style="margin:5px 0 10px">Run the bridge on this Mac and the token connects locally. Otherwise paste your own bridge URL under Advanced.</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="open-local">Open local app</button><button class="btn sm ghost" data-act="copy-cmd">Copy bridge command</button></div>
         </div>` : ""}
         <p class="mini" style="margin-top:14px">Stored in this browser's localStorage and sent only to Canvas (or your bridge). Revoke the token in Canvas any time.</p>
       </div>
@@ -464,11 +467,6 @@
           <p class="mini" style="margin-top:10px">Read-only. It never posts, submits, or changes anything.</p>
         </div>
         ${local && !proxyDefault ? `<div class="panel"><h3 style="margin-bottom:8px">Bridge is ready</h3><p class="mini">You're on localhost, so the token connects directly through this server.</p></div>` : ""}
-        ${!local ? `<div class="panel"><h3 style="margin-bottom:8px">Browser blocked?</h3>
-          <p class="mini" style="margin-bottom:8px">Canvas doesn't allow cross-origin API calls. From a hosted page, run the bridge on your Mac:</p>
-          <code class="mini" style="display:block;background:rgba(255,255,255,.04);padding:8px 10px;border-radius:7px">node bridge.mjs</code>
-          <p class="mini" style="margin-top:8px">then set the bridge URL to <b>http://127.0.0.1:8788</b>. The bridge also serves this exact site at that address.</p>
-        </div>` : ""}
       </div>
     </div>` : `
     <div class="connect-grid">
@@ -548,6 +546,7 @@
       if (conn) { go(`#/connect?tab=${conn}`); return; }
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "open-local") { window.location.href = "http://127.0.0.1:8788/#/connect"; return; }
+      if (act === "copy-cmd") { navigator.clipboard?.writeText("cd " + "~/FinalsPrep && node bridge.mjs").then(() => toast("Command copied")); return; }
       if (act === "show-token") {
         const t = root.querySelector("#cvToken");
         if (t) t.type = t.type === "password" ? "text" : "password";
@@ -588,7 +587,6 @@
     const bm = root.querySelector("#syncBookmarklet");
     if (bm) bm.addEventListener("click", (e) => { e.preventDefault(); toast("Drag it to your bookmarks bar, then click it on Canvas"); });
 
-    const hosted = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     document.onkeydown = null;
   }
 
