@@ -451,7 +451,7 @@
         ${hosted ? `<div class="panel" style="margin-top:16px;padding:14px;border-color:var(--tan-line);background:var(--tan-soft)">
           <b style="font-size:12.5px">Canvas blocks direct API calls from hosted pages.</b>
           <p class="mini" style="margin:5px 0 10px">Run the bridge on this Mac and the token connects locally. Otherwise paste your own bridge URL under Advanced.</p>
-          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="open-local">Open local app</button><button class="btn sm ghost" data-act="copy-cmd">Copy bridge command</button></div>
+          <button class="btn sm ghost" data-act="copy-cmd">Copy bridge command</button>
         </div>` : ""}
         <p class="mini" style="margin-top:14px">Stored in this browser's localStorage and sent only to Canvas (or your bridge). Revoke the token in Canvas any time.</p>
       </div>
