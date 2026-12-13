@@ -423,7 +423,7 @@
         <h3 style="margin-bottom:12px">Status</h3>
         ${c.courses && c.courses.length ? `<div class="status-ok"><span class="dot-live"></span>${c.demo ? "Sample data loaded" : "Connected"}</div>
           <p class="muted" style="margin:10px 0 16px">${c.courses.length} classes · ${(c.assignments || []).length} assignments · ${(c.materials || []).length} materials${c.demo ? "" : " · " + timeAgo(c.syncedAt)}</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/">Open Today</a><button class="btn sm ghost" data-act="clear-canvas">Disconnect</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/">Open Today</a><button class="btn sm ghost" data-act="clear-canvas">${c.demo ? "Remove sample data" : "Disconnect"}</button></div>
           <p class="mini" style="margin-top:16px">Re-sync any time — notes and study history are kept.</p>`
         : `<p class="muted">Nothing synced yet. Use the bookmark, or explore with sample data.</p><button class="btn primary sm" style="margin-top:12px" data-act="demo">Load sample data</button>`}
         <hr class="rule" />
@@ -510,7 +510,7 @@
     main.innerHTML = html;
     refreshChrome();
     if (init) init(main);
-    main.scrollIntoView({ block: "start", behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
 
     if (path === "connect" && params.sync === "1") {
       const ping = () => { try { window.opener && window.opener.postMessage({ type: "finals-ready" }, "*"); } catch (e) {} };
