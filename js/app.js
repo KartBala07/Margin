@@ -80,7 +80,7 @@
   function openSide() { $("#side").classList.add("open"); $("#scrim").classList.add("on"); }
   function closeSide() { $("#side").classList.remove("open"); $("#scrim").classList.remove("on"); }
 
-  const pageNames = { home: "Today", plan: "Planner", notes: "Notes", practice: "Practice", exam: "Exam", cards: "Flashcards", record: "Lectures", stats: "Progress", connect: "Canvas" };
+  const pageNames = { home: "Today", plan: "Planner", notes: "Notes", practice: "Practice", exam: "Exam", cards: "Flashcards", record: "Lectures", stats: "Progress", connect: "Canvas", grades: "Grades", projects: "Projects" };
 
   function refreshChrome() {
     const { path } = parseHash();
@@ -124,6 +124,8 @@
   const paletteActions = [
     { k: "Go", label: "Today", hash: "#/" },
     { k: "Go", label: "Planner", hash: "#/plan" },
+    { k: "Go", label: "Grades & GPA", hash: "#/grades" },
+    { k: "Go", label: "Projects", hash: "#/projects" },
     { k: "Go", label: "Notes", hash: "#/notes" },
     { k: "Go", label: "Practice", hash: "#/practice?subject=all&mode=smart" },
     { k: "Go", label: "Exam", hash: "#/exam" },
@@ -133,6 +135,7 @@
     { k: "Go", label: "Canvas connection", hash: "#/connect" },
     { k: "New", label: "Task", act: "new-task" },
     { k: "New", label: "Note", act: "new-note" },
+    { k: "New", label: "Project", hash: "#/projects" },
     { k: "Study", label: "Smart practice — both subjects", hash: "#/practice?subject=all&mode=smart" },
     { k: "Study", label: "Drill weakest unit", act: "weak" },
     { k: "Study", label: "Timed exam", hash: "#/exam" },
@@ -593,6 +596,7 @@
   /* ---------------- settings ---------------- */
   function openSettings() {
     const s = S.db.settings;
+    const presets = (window.AI && AI.PRESETS) || {};
     modal(`<div data-title="Settings"></div>
       <label>Your name</label>
       <input type="text" id="setName" value="${esc(S.db.profile.name || "")}" placeholder="For the greeting" />
@@ -600,23 +604,76 @@
         <div><label>APUSH final</label><input type="date" id="setApush" value="${esc(s.examDates.apush || "")}" /></div>
         <div><label>Calc BC final</label><input type="date" id="setCalc" value="${esc(s.examDates.calc || "")}" /></div>
       </div>
-      <label>Daily question goal</label>
-      <input type="text" id="setGoal" value="${esc(s.dailyGoal || 20)}" />
+      <label>Daily question goal</label><input type="text" id="setGoal" value="${esc(s.dailyGoal || 20)}" />
+
       <hr class="rule" />
-      <h3 style="font-size:14px;margin-bottom:4px">AI model <span class="dim">(optional)</span></h3>
-      <p class="mini" style="margin-bottom:8px">Any OpenAI-compatible endpoint: OpenRouter, OpenAI, or local oMLX / Ollama. The key stays in this browser.</p>
-      <label>Base URL</label><input type="text" id="setAiBase" value="${esc(s.ai.base || "")}" placeholder="https://openrouter.ai/api/v1" />
-      <label>Model</label><input type="text" id="setAiModel" value="${esc(s.ai.model || "")}" placeholder="openai/gpt-4o-mini" />
-      <label>API key</label><input type="text" id="setAiKey" value="${esc(s.ai.key || "")}" placeholder="sk-…" autocomplete="off" />
+      <h3 style="font-size:14px;margin-bottom:4px">GPA</h3>
+      <p class="mini" style="margin-bottom:8px">Used on the Grades page. Targets per course type decide “on track”.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div><label>Scale max</label><input type="text" id="setScale" value="${esc(s.gpa.scale)}" /></div>
+        <div><label>AP bonus</label><input type="text" id="setApBonus" value="${esc(s.gpa.apBonus)}" /></div>
+        <div><label>Honors bonus</label><input type="text" id="setHonBonus" value="${esc(s.gpa.honorsBonus)}" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+        <div><label>GPA target</label><input type="text" id="setGpaTarget" value="${esc(s.gpa.target)}" /></div>
+        <div><label>Regular %</label><input type="text" id="setTReg" value="${esc(s.gpa.targets.regular)}" /></div>
+        <div><label>Honors %</label><input type="text" id="setTHon" value="${esc(s.gpa.targets.honors)}" /></div>
+        <div><label>AP %</label><input type="text" id="setTAp" value="${esc(s.gpa.targets.ap)}" /></div>
+      </div>
+
+      <hr class="rule" />
+      <h3 style="font-size:14px;margin-bottom:4px">AI model <span class="dim">(free local models work)</span></h3>
+      <p class="mini" style="margin-bottom:8px">Any OpenAI-compatible endpoint. Local models run on this Mac and cost nothing; cloud keys are optional.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+        ${Object.entries(presets).map(([k, v]) => `<button class="choice" data-preset="${k}">${esc(v.label)}</button>`).join("")}
+      </div>
+      <label>Base URL</label><input type="text" id="setAiBase" value="${esc(s.ai.base || "")}" placeholder="http://127.0.0.1:8000/v1" />
+      <div style="display:grid;grid-template-columns:1.4fr .6fr;gap:8px">
+        <div><label>Model</label><input type="text" id="setAiModel" value="${esc(s.ai.model || "")}" placeholder="qwen3-8b" /></div>
+        <div><label>&nbsp;</label><button class="btn" id="aiFind" style="width:100%">Find models</button></div>
+      </div>
+      <label>API key <span class="dim">(blank for local)</span></label><input type="text" id="setAiKey" value="${esc(s.ai.key || "")}" placeholder="sk-…" autocomplete="off" />
+      <div class="mini" id="aiStatus" style="margin-top:8px;min-height:18px"></div>
+      ${location.protocol === "https:" ? `<p class="mini dim" style="margin-top:6px">Local model URLs only work in the local app (http://127.0.0.1:8788) — hosted pages can't reach your machine.</p>` : ""}
+
       <hr class="rule" />
       <div class="row" style="justify-content:space-between"><button class="btn ghost" id="setReset">Reset progress</button>
         <div style="display:flex;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="setSave">Save</button></div></div>`, (body) => {
       body.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
+      body.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => {
+        const preset = AI.PRESETS[b.dataset.preset];
+        if (!preset) return;
+        body.querySelector("#setAiBase").value = preset.base;
+        if (preset.model) body.querySelector("#setAiModel").value = preset.model;
+        body.querySelector("#setAiKey").value = "";
+        body.querySelectorAll("[data-preset]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      }));
+      const find = body.querySelector("#aiFind");
+      find.addEventListener("click", async () => {
+        const st = body.querySelector("#aiStatus");
+        st.textContent = "Asking the server…";
+        try {
+          const models = await AI.listModels({ base: body.querySelector("#setAiBase").value.trim(), key: body.querySelector("#setAiKey").value.trim() });
+          if (!models.length) throw new Error("No models listed. Load one in oMLX/Ollama first.");
+          st.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap">${models.slice(0, 12).map((m) => `<button class="choice" data-model="${esc(m)}">${esc(m)}</button>`).join("")}</div>`;
+          st.querySelectorAll("[data-model]").forEach((b) => b.addEventListener("click", () => { body.querySelector("#setAiModel").value = b.dataset.model; st.textContent = "Selected " + b.dataset.model; }));
+        } catch (e) {
+          st.style.color = "var(--bad)";
+          st.textContent = e.message;
+        }
+      });
       $("#setSave", body).addEventListener("click", () => {
         S.db.profile.name = $("#setName", body).value.trim();
         s.examDates.apush = $("#setApush", body).value;
         s.examDates.calc = $("#setCalc", body).value;
         s.dailyGoal = Math.max(5, parseInt($("#setGoal", body).value, 10) || 20);
+        s.gpa.scale = Number($("#setScale", body).value) || 4;
+        s.gpa.apBonus = Number($("#setApBonus", body).value) || 0;
+        s.gpa.honorsBonus = Number($("#setHonBonus", body).value) || 0;
+        s.gpa.target = Number($("#setGpaTarget", body).value) || 4;
+        s.gpa.targets.regular = Number($("#setTReg", body).value) || 90;
+        s.gpa.targets.honors = Number($("#setTHon", body).value) || 88;
+        s.gpa.targets.ap = Number($("#setTAp", body).value) || 83;
         s.ai.base = $("#setAiBase", body).value.trim();
         s.ai.model = $("#setAiModel", body).value.trim();
         s.ai.key = $("#setAiKey", body).value.trim();

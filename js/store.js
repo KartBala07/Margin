@@ -18,12 +18,17 @@
       canvasAuth: { base: "", token: "", proxy: "" },
       examDates: { apush: "", calc: "" },
       dailyGoal: 20,
+      gpa: { scale: 4.0, apBonus: 1.0, honorsBonus: 0.5, target: 4.0, targets: { regular: 93, honors: 88, ap: 83 } },
+      courseTypes: {},
+      courseTargets: {},
+      weights: { assignment: 40, quiz: 20, exam: 30, project: 10 },
     },
     canvas: { syncedAt: 0, base: "", demo: false, courses: [], assignments: [], materials: [], announcements: [], quizzes: [] },
     attempts: {},
     cards: {},
     flagged: {},
     notes: [],
+    projects: [],
     tasks: [],
     personal: [],
     lectures: [],
@@ -327,6 +332,118 @@
     if (global.DEMO_CANVAS) applyPayload({ ...global.DEMO_CANVAS, demo: true });
   }
 
+  /* ---------------- grades & gpa ---------------- */
+  const GPA_POINTS = { "A+": 4.0, "A": 4.0, "A-": 3.7, "A−": 3.7, "B+": 3.3, "B": 3.0, "B-": 2.7, "B−": 2.7, "C+": 2.3, "C": 2.0, "C-": 1.7, "C−": 1.7, "D+": 1.3, "D": 1.0, "D-": 0.7, "D−": 0.7, "F": 0 };
+
+  function letterFor(score) {
+    if (score == null || isNaN(score)) return "—";
+    if (score >= 93) return "A";
+    if (score >= 90) return "A−";
+    if (score >= 87) return "B+";
+    if (score >= 83) return "B";
+    if (score >= 80) return "B−";
+    if (score >= 77) return "C+";
+    if (score >= 73) return "C";
+    if (score >= 70) return "C−";
+    if (score >= 67) return "D+";
+    if (score >= 63) return "D";
+    if (score >= 60) return "D−";
+    return "F";
+  }
+
+  function courseType(c) {
+    const override = (db.settings.courseTypes || {})[c.id];
+    if (override) return override;
+    const hay = `${c.name || ""} ${c.course_code || ""}`.toLowerCase();
+    if (/(^|\s)ap(\s|$)|ap[- ]?(calc|ush|ushistory|history|bio|chem|phys|lang|lit|gov|econ|stat|cs|world|euro)/.test(hay) || hay.includes("apush")) return "ap";
+    if (/honors|honour/.test(hay)) return "honors";
+    return "regular";
+  }
+
+  function targetFor(c) {
+    const own = (db.settings.courseTargets || {})[c.id];
+    if (typeof own === "number") return own;
+    const t = (db.settings.gpa.targets || {});
+    return t[courseType(c)] ?? 90;
+  }
+
+  function gpaSummary() {
+    const courses = (db.canvas.courses || []).filter((c) => typeof c.score === "number");
+    if (!courses.length) return { courses: [], unweighted: null, weighted: null, target: db.settings.gpa.target ?? 4, onTrack: 0 };
+    let u = 0, w = 0;
+    courses.forEach((c) => {
+      const letter = c.letter && GPA_POINTS[c.letter] != null ? c.letter : letterFor(c.score);
+      const pts = GPA_POINTS[letter] ?? 0;
+      const type = courseType(c);
+      const bonus = type === "ap" ? db.settings.gpa.apBonus : type === "honors" ? db.settings.gpa.honorsBonus : 0;
+      u += pts;
+      w += Math.min(5, pts + bonus);
+    });
+    return {
+      courses,
+      unweighted: u / courses.length,
+      weighted: w / courses.length,
+      target: db.settings.gpa.target ?? 4,
+      onTrack: courses.filter((c) => c.score >= targetFor(c)).length,
+    };
+  }
+
+  const PROJECT_RE = /(project|essay|paper|lab report|portfolio)/i;
+  function assignmentType(a) {
+    const name = a.name || "";
+    if (a.type === "quiz" || /\bquiz(zes|z)?\b/i.test(name)) return "quiz";
+    if (/(final|midterm|exam|test|unit test|assessment)/i.test(name)) return "exam";
+    if (PROJECT_RE.test(name)) return "project";
+    return "assignment";
+  }
+
+  function categoryStats(courseId) {
+    const rows = { assignment: { pts: 0, max: 0, n: 0 }, quiz: { pts: 0, max: 0, n: 0 }, exam: { pts: 0, max: 0, n: 0 }, project: { pts: 0, max: 0, n: 0 } };
+    (db.canvas.assignments || []).forEach((a) => {
+      if (String(a.course_id) !== String(courseId)) return;
+      if (typeof a.score !== "number" || typeof a.points !== "number" || !a.points) return;
+      const t = assignmentType(a);
+      rows[t].pts += a.score;
+      rows[t].max += a.points;
+      rows[t].n += 1;
+    });
+    return rows;
+  }
+
+  function projectedGrade(courseId, weights) {
+    const stats = categoryStats(courseId);
+    const w = weights || db.settings.weights || {};
+    let sum = 0, used = 0;
+    Object.keys(stats).forEach((k) => {
+      const s = stats[k];
+      if (!s.max) return;
+      const weight = Number(w[k] ?? 0);
+      if (!weight) return;
+      sum += (s.pts / s.max) * weight;
+      used += weight;
+    });
+    if (!used) return null;
+    return { pct: (sum / used) * 100, weightsUsed: used, stats };
+  }
+
+  function neededOnFinal(currentScore, target, finalWeightPct) {
+    const fw = Math.max(0, Math.min(100, finalWeightPct)) / 100;
+    if (!fw) return null;
+    return (target - currentScore * (1 - fw)) / fw;
+  }
+
+  function addProject({ title, courseId, due, status }) {
+    const id = "prj-" + Date.now() + Math.floor(Math.random() * 99);
+    (db.projects = db.projects || []).unshift({ id, title, courseId: courseId || "", due: due || "", status: status || "planning", notes: "", created: Date.now() });
+    save();
+    return id;
+  }
+  function updateProject(id, patch) {
+    const p = (db.projects || []).find((x) => x.id === id);
+    if (p) { Object.assign(p, patch); save(); }
+  }
+  function deleteProject(id) { db.projects = (db.projects || []).filter((p) => p.id !== id); save(); }
+
   /* ---------------- planner & notes ---------------- */
   function addTask({ title, date, courseId }) {
     const id = "task-" + Date.now() + Math.floor(Math.random() * 99);
@@ -371,5 +488,7 @@
     courseById, upcoming, pastDue, exams, isTest, gradeOf, weakCourses, topicPerformance,
     hasCanvas, daysUntil, applyPayload, loadDemo, units: { apushUnits, calcUnits },
     addTask, toggleTask, deleteTask, addPersonal, updatePersonal, deletePersonal, clearCanvas,
+    letterFor, courseType, targetFor, gpaSummary, categoryStats, projectedGrade, neededOnFinal, assignmentType,
+    addProject, updateProject, deleteProject,
   };
 })(window);

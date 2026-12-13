@@ -7,6 +7,27 @@
     const a = (S.db.settings.ai || {});
     return { base: (a.base || "").trim(), key: (a.key || "").trim(), model: (a.model || "").trim() };
   }
+  const PRESETS = {
+    omlx: { label: "oMLX (local)", base: "http://127.0.0.1:8000/v1", model: "" },
+    ollama: { label: "Ollama (local)", base: "http://127.0.0.1:11434/v1", model: "llama3.2" },
+    lmstudio: { label: "LM Studio (local)", base: "http://127.0.0.1:1234/v1", model: "" },
+    openrouter: { label: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "meta-llama/llama-3.3-70b-instruct:free" },
+  };
+
+  async function listModels(override) {
+    const c = Object.assign(cfg(), override || {});
+    if (!c.base) throw new Error("Add a base URL first.");
+    let res;
+    try {
+      res = await fetch(baseUrl(c.base) + "/models", { headers: c.key ? { Authorization: "Bearer " + c.key } : {} });
+    } catch (e) {
+      throw new Error("Couldn't reach " + c.base + ". Start your local model server (oMLX, Ollama or LM Studio), then try again.");
+    }
+    if (!res.ok) throw new Error(`Model list failed (${res.status}) — check the base URL.`);
+    const data = await res.json();
+    return (data.data || data.models || []).map((m) => m.id || m.name).filter(Boolean);
+  }
+
   const ready = () => {
     const c = cfg();
     return !!(c.base && c.model && (c.key || /localhost|127\.0\.0\.1/.test(c.base)));
@@ -21,17 +42,22 @@
   async function chat(messages, { json = false, temperature = 0.3, maxTokens = 1800 } = {}) {
     const c = cfg();
     if (!ready()) throw new Error("No AI model configured. Add one in Settings, or use the offline generator.");
-    const res = await fetch(baseUrl(c.base) + "/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(c.key ? { Authorization: "Bearer " + c.key } : {}) },
-      body: JSON.stringify({
-        model: c.model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-        ...(json ? { response_format: { type: "json_object" } } : {}),
-      }),
-    });
+    let res;
+    try {
+      res = await fetch(baseUrl(c.base) + "/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(c.key ? { Authorization: "Bearer " + c.key } : {}) },
+        body: JSON.stringify({
+          model: c.model,
+          messages,
+          temperature,
+          max_tokens: maxTokens,
+          ...(json ? { response_format: { type: "json_object" } } : {}),
+        }),
+      });
+    } catch (e) {
+      throw new Error("Couldn't reach " + c.base + ". Start the local model server, or open this page from http://127.0.0.1:8788.");
+    }
     if (!res.ok) throw new Error(`Model error ${res.status}: ${(await res.text()).slice(0, 160)}`);
     const data = await res.json();
     return data.choices?.[0]?.message?.content || "";
@@ -185,5 +211,5 @@ TRANSCRIPT: ${transcript.slice(0, 12000)}`;
     return { cards: cards.length, questions: questions.length };
   }
 
-  window.AI = { ready, chat, kit, lectureNotes, persist, localKit, cfg };
+  window.AI = { ready, chat, kit, lectureNotes, persist, localKit, cfg, listModels, PRESETS };
 })();

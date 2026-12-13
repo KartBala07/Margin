@@ -8,6 +8,8 @@ Live: https://kartbala07.github.io/Margin/
 
 - **Today** — courses, grades, what's due, and three things worth doing next.
 - **Planner** — Canvas deadlines and your own tasks in a week view.
+- **Grades & GPA** — weighted/unweighted GPA, per-class targets, category weights, projected grade, “what do I need on the final”, curve calculator.
+- **Projects** — essays, labs and portfolios from Canvas plus your own tracked builds.
 - **Notes** — Notion-style writing (Markdown-lite, autosaved) plus study kits generated from teacher pages, files, modules and announcements.
 - **Lectures** — live transcription while recording; turn the transcript into notes and cards.
 - **Practice / Exam** — 249 built-in APUSH and Calc BC questions, spaced repetition, timed sets, unit breakdowns.
@@ -39,7 +41,7 @@ No token or bridge: drag the **Sync Canvas →** bookmarklet to your bookmarks b
 
 ## AI features (optional)
 
-Study kits, lecture notes and generated questions work offline with extractive summarization. For real summaries and question generation, add any OpenAI-compatible endpoint in **Settings** (OpenRouter, OpenAI, or a local oMLX / Ollama server). The key stays in localStorage.
+Study kits, lecture notes and generated questions work offline with extractive summarization. For real generation, add any OpenAI-compatible endpoint in **Settings** — presets for local oMLX (`127.0.0.1:8000/v1`), Ollama (`11434`) and LM Studio (`1234`), plus OpenRouter. Local models cost nothing and never leave your Mac; the key (if any) stays in localStorage. Local URLs only work from the local app, not a hosted https page.
 
 ## Run locally
 
