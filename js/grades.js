@@ -32,8 +32,8 @@
     }).join("");
 
     return { html: `<div class="eyebrow">Grades</div>
-      <h1 style="margin:10px 0 8px">Know exactly <em>where you stand.</em></h1>
-      <p class="hero-sub">Your Canvas grades, a real GPA estimate, and the score each final actually requires. Targets are yours — set them once.</p>
+      <h1 style="margin:10px 0 8px">Grades</h1>
+      <p class="hero-sub">Canvas grades, a GPA estimate, and what each final requires. Targets are per class.</p>
 
       <div class="gpa-hero">
         <div class="gpa-main panel">
@@ -55,7 +55,7 @@
           ${courses.map((c) => {
             const need = typeof c.score === "number" ? S.neededOnFinal(c.score, S.targetFor(c), 20) : null;
             return `<div class="soon-row"><div><div style="font-size:12px">${esc(c.name)}</div><div class="mini dim">target ${S.targetFor(c)}%</div></div>
-              <span class="d" style="color:${need != null && need > 100 ? "var(--bad)" : "inherit"}" title="${need != null && need > 100 ? "Not reachable with a 20% final" : ""}">${need == null ? "—" : need > 100 ? Math.ceil(need) + "% — reachable?" : need <= 0 ? "secured" : Math.ceil(need) + "% on final"}</span></div>`;
+              <span class="d" style="color:${need != null && need > 100 ? "var(--bad)" : "inherit"}" title="${need != null && need > 100 ? "Not reachable with a 20% final" : ""}">${need == null ? "—" : need > 100 ? "not reachable" : need <= 0 ? "secured" : Math.ceil(need) + "% on final"}</span></div>`;
           }).join("")}
           <p class="mini dim" style="margin-top:10px">Assumes each final is 20% of the grade — change the weight in the calculator below.</p>
         </div>

@@ -42,7 +42,7 @@
       const active = p.note ? mine.find((n) => n.id === p.note) : mine[0];
       return { html: `
         <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-          <div><div class="eyebrow">Notes</div><h1 style="margin:10px 0 6px">Think it <em>through.</em></h1>
+          <div><div class="eyebrow">Notes</div><h1 style="margin:10px 0 6px">Notes</h1>
           <p class="hero-sub" style="margin-top:0">A plain place to write. Markdown-lite, autosaved, and one keystroke from becoming cards.</p></div>
           <button class="btn primary" data-act="new-note">New note</button>
         </div>
@@ -78,7 +78,7 @@
       }
       return { html: `
         <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-          <div><div class="eyebrow">Study kits</div><h1 style="margin:10px 0 6px">From your <em>teacher's</em> material.</h1>
+          <div><div class="eyebrow">Study kits</div><h1 style="margin:10px 0 6px">Notes</h1>
           <p class="hero-sub" style="margin-top:0">Pages, files, modules and announcements become a summary, terms, cards and practice questions.</p></div>
         </div>
         ${tabs(tab)}
@@ -108,7 +108,7 @@
 
     // materials tab
     return { html: `
-      <div class="eyebrow">Materials</div><h1 style="margin:10px 0 6px">Everything posted, <em>in one list.</em></h1>
+      <div class="eyebrow">Materials</div><h1 style="margin:10px 0 6px">Notes</h1>
       <p class="hero-sub">Pages, files, modules, syllabus and announcements from Canvas.</p>
       ${tabs(tab)}
       ${courses.length ? courses.map((c) => {

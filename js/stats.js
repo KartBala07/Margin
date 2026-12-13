@@ -41,7 +41,7 @@
     const notes = (S.db.notes || []).length;
 
     return { html: `<div class="eyebrow">Progress</div>
-      <h1 style="margin:10px 0 8px">What's actually sticking.</h1>
+      ><h1 style="margin:10px 0 8px">Progress</h1>
       <p class="hero-sub">Every answer updates this page. Units below 80% are where the next points are.</p>
 
       <div class="stat-grid" style="margin-top:30px">

@@ -48,7 +48,7 @@
     const recording = !!rec;
 
     return { html: `<div class="eyebrow">Record</div>
-      <h1 style="margin:10px 0 8px">Capture the class.</h1>
+      <h1 style="margin:10px 0 8px">Lectures</h1>
       <p class="hero-sub">Live transcription while you record. When you stop, turn it into a summary, terms, flashcards and practice questions — or keep the raw transcript.</p>
 
       ${!recognition ? `<div class="panel" style="margin:24px 0;border-color:var(--tan-line)"><b>Live transcription isn't available in this browser.</b>

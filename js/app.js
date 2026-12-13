@@ -107,7 +107,7 @@
 
     const connected = S.hasCanvas();
     $("#canvasLabel").textContent = connected ? (S.db.canvas.demo ? "Sample Canvas" : "Canvas connected") : "Canvas not connected";
-    $("#canvasDot").classList.toggle("off", !connected);
+    $("#canvasDot").classList.toggle("off", !connected || S.db.canvas.demo);
     $("#canvasChip").style.color = connected ? "var(--fog-64)" : "";
 
     const tasks = (S.db.tasks || []).filter((t) => t.date === S.todayKey() && !t.done).length;
@@ -266,7 +266,7 @@
       return `<section class="hero">
         <div>
           <div class="eyebrow">Margin · your workspace</div>
-          <h1>School, without<br><em>the scatter.</em></h1>
+          <h1>Your workspace</h1>
           <p class="hero-sub">One quiet place for your classes, deadlines, notes, lectures, and practice. Connect Canvas and it starts from your real work — grades, materials, and what's due next.</p>
           <div class="hero-cta">
             <a class="btn primary lg" href="#/connect">Connect Canvas</a>
@@ -276,7 +276,7 @@
         <div class="hero-stats">
           <div class="stat"><b>${(window.APUSH_Q || []).length + (window.CALC_Q || []).length}</b><span>practice questions</span></div>
           <div class="stat"><b>${(window.CARDS || []).length}</b><span>flashcards</span></div>
-          <div class="stat accent"><b>${today.answered}</b><span>answered today</span></div>
+          <div class="stat"><b>${today.answered}</b><span>answered today</span></div>
           <div class="stat"><b>${S.db.streak.count || 0}d</b><span>streak</span></div>
         </div>
       </section>
@@ -296,8 +296,8 @@
     return `<section class="hero" style="margin-bottom:34px">
       <div>
         <div class="eyebrow">${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}${nextExam ? ` · ${Math.max(0, S.daysUntil(nextExam.due_at))} days to ${esc(nextExam.name)}` : ""}</div>
-        <h1>${greet}${name ? `, <em>${esc(name)}</em>` : ""}.</h1>
-        <p class="hero-sub">${up.length} things due in the next two weeks${tasks.length ? `, ${tasks.length} task${tasks.length === 1 ? "" : "s"} for today` : ""}. ${due} questions are queued for review.</p>
+        <h1>Today</h1>
+        <p class="hero-sub">${name ? esc(name) + " · " : ""}${up.length} things due in the next two weeks${tasks.length ? `, ${tasks.length} task${tasks.length === 1 ? "" : "s"} today` : ""}. ${due} questions to review.</p>
         <div class="hero-cta">
           <a class="btn primary lg" href="#/practice?subject=all&mode=smart">Start smart practice</a>
           <a class="btn lg" href="#/plan">Open the planner</a>
@@ -306,7 +306,7 @@
       <div class="hero-stats">
         <div class="stat"><b>${today.answered}</b><span>answered today</span></div>
         <div class="stat"><b>${pct(overallAcc())}</b><span>accuracy${overallAcc() == null ? " (no answers yet)" : ""}</span></div>
-        <div class="stat accent"><b>${due}</b><span>questions due</span></div>
+        <div class="stat"><b>${due}</b><span>questions due</span></div>
         <div class="stat"><b>${seenAll()}</b><span>question${seenAll() === 1 ? "" : "s"} seen</span></div>
       </div>
     </section>
@@ -321,7 +321,7 @@
       </div>`).join("")}
     </div>` : ""}
 
-    <div class="section-head"><h2>Heading toward you</h2><p>next two weeks</p></div>
+    <div class="section-head"><h2>Coming up</h2><p>next two weeks</p></div>
     <div style="display:grid;grid-template-columns:1.5fr .8fr;gap:16px;align-items:start" class="today-split">
       <div class="panel timeline" style="padding:6px 20px">
         ${up.length ? up.slice(0, 6).map((a) => {
@@ -418,7 +418,7 @@
       : `<p class="muted">Nothing synced yet.</p><button class="btn primary sm" style="margin-top:12px" data-act="demo">Load sample data</button>`;
 
     return `<div class="eyebrow">Connect</div>
-    <h1 style="margin:10px 0 10px">Bring Canvas <em>in.</em></h1>
+    <h1 style="margin:10px 0 10px">Canvas</h1>
     <p class="hero-sub" style="margin-bottom:26px">Paste a Canvas access token and Margin pulls your classes, grades, assignments and teacher materials. It stays on this device.</p>
 
     <div class="notes-tabs" style="max-width:420px">
@@ -436,7 +436,7 @@
         <label>Access token</label>
         <div style="display:flex;gap:6px">
           <input type="password" class="input" id="cvToken" placeholder="12345~abc…" value="${esc(auth.token || "")}" spellcheck="false" autocomplete="off" />
-          <button class="btn" data-act="show-token" title="Show or hide">👁</button>
+          <button class="btn" data-act="show-token" title="Show or hide token">Show</button>
         </div>
         <details style="margin-top:14px">
           <summary class="mini" style="cursor:pointer;color:var(--fog-48)">Advanced · bridge URL</summary>

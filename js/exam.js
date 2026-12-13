@@ -15,7 +15,7 @@
     const bc = S.overall("calc");
     const suggest = S.exams(60)[0];
     return `<div class="eyebrow">Exam mode</div>
-      <h1 style="margin:10px 0 12px">Practice under pressure.</h1>
+      <h1 style="margin:10px 0 12px">Exam</h1>
       <p class="hero-sub">No feedback until you submit. Timer, flags, and a breakdown by unit at the end — the same rhythm as the real thing.</p>
       ${suggest ? `<div class="panel" style="margin:26px 0;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap">
         <div><div class="eyebrow" style="color:var(--fog-55)">Next real test</div>

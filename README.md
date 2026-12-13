@@ -4,6 +4,8 @@ A personal workspace for school: Canvas-aware planning, notes, lecture capture, 
 
 Live: https://kartbala07.github.io/Margin/
 
+Design pass guided by [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
+
 ## What it does
 
 - **Today** — courses, grades, what's due, and three things worth doing next.

@@ -1,7 +1,7 @@
 /* Sample Canvas snapshot used until a real sync happens. Dates are relative to today. */
 (function () {
   const DAY = 86400000;
-  const at = (days, hour = 15) => {
+  const at = (days, hour = 12) => {
     const d = new Date(Date.now() + days * DAY);
     d.setHours(hour, 0, 0, 0);
     return d.toISOString();
