@@ -398,21 +398,81 @@
   }
 
   /* ---------------- connect ---------------- */
-  function connectView() {
+  function connectView(p = {}) {
     const base = location.origin + location.pathname.replace(/index\.html$/, "");
     const bookmarklet = `javascript:(function(){var s=document.createElement('script');s.src='${base}js/canvas-sync.js?t='+Date.now();document.body.appendChild(s)})()`;
+    const auth = Object.assign({ base: "", token: "", proxy: "" }, S.db.settings.canvasAuth || {});
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    const proxyDefault = auth.proxy || (local ? location.origin : "");
     const c = S.db.canvas;
+    const tab = p.tab === "bookmark" ? "bookmark" : "token";
+
+    const status = c.courses && c.courses.length
+      ? `<div class="status-ok"><span class="dot-live"></span>${c.demo ? "Sample data loaded" : "Connected"}</div>
+         <p class="muted" style="margin:10px 0 14px">${c.courses.length} classes · ${(c.assignments || []).length} assignments · ${(c.materials || []).length} materials${c.demo ? "" : " · " + timeAgo(c.syncedAt)}</p>
+         <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/">Open Today</a><button class="btn sm ghost" data-act="clear-canvas">${c.demo ? "Remove sample data" : "Disconnect"}</button></div>`
+      : `<p class="muted">Nothing synced yet.</p><button class="btn primary sm" style="margin-top:12px" data-act="demo">Load sample data</button>`;
+
     return `<div class="eyebrow">Connect</div>
     <h1 style="margin:10px 0 10px">Bring Canvas <em>in.</em></h1>
-    <p class="hero-sub" style="margin-bottom:32px">No password, no token to paste. The sync runs inside your own Canvas tab, reads only what you can already see, and hands it to this page. Nothing goes to a server.</p>
+    <p class="hero-sub" style="margin-bottom:26px">Paste a Canvas access token and Margin pulls your classes, grades, assignments and teacher materials. It stays on this device.</p>
+
+    <div class="notes-tabs" style="max-width:420px">
+      <button data-conn="token" aria-pressed="${tab === "token"}">Access token</button>
+      <button data-conn="bookmark" aria-pressed="${tab === "bookmark"}">Sync from a tab</button>
+    </div>
+
+    ${tab === "token" ? `
+    <div class="connect-grid">
+      <div class="panel">
+        <h3 style="margin-bottom:6px">API token</h3>
+        <p class="mini" style="margin-bottom:14px">Canvas → Account → Settings → <b>New Access Token</b>. Name it “Margin”, leave the expiry blank or set one for finals.</p>
+        <label>Canvas URL</label>
+        <input type="text" class="input" id="cvBase" placeholder="djusd.instructure.com" value="${esc(auth.base || "")}" spellcheck="false" />
+        <label>Access token</label>
+        <div style="display:flex;gap:6px">
+          <input type="password" class="input" id="cvToken" placeholder="12345~abc…" value="${esc(auth.token || "")}" spellcheck="false" autocomplete="off" />
+          <button class="btn" data-act="show-token" title="Show or hide">👁</button>
+        </div>
+        <details style="margin-top:14px">
+          <summary class="mini" style="cursor:pointer;color:var(--fog-48)">Advanced · bridge URL</summary>
+          <p class="mini" style="margin:8px 0 6px">Canvas blocks browser-to-API calls. On this Mac you can run the included bridge (it also serves the site), or point this at your own Cloudflare Worker.</p>
+          <input type="text" class="input" id="cvProxy" placeholder="http://127.0.0.1:8788" value="${esc(proxyDefault || "")}" spellcheck="false" />
+          <p class="mini dim" id="bridgeHint" style="margin-top:6px">Leave blank to talk to Canvas directly.</p>
+        </details>
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn primary" id="cvConnect">Connect Canvas</button>
+          <button class="btn" id="cvTest">Test token</button>
+        </div>
+        <div id="cvStatus" class="mini" style="margin-top:12px"></div>
+        <p class="mini" style="margin-top:14px">Stored in this browser's localStorage and sent only to Canvas (or your bridge). Revoke the token in Canvas any time.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="panel">
+          <h3 style="margin-bottom:12px">Status</h3>
+          ${status}
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:10px">What it reads</h3>
+          <ul class="plain"><li>Classes, teachers, current grades</li><li>Assignments, quizzes, scores, due dates</li><li>Pages, files, modules, syllabus, announcements</li></ul>
+          <p class="mini" style="margin-top:10px">Read-only. It never posts, submits, or changes anything.</p>
+        </div>
+        ${local && !proxyDefault ? `<div class="panel"><h3 style="margin-bottom:8px">Bridge is ready</h3><p class="mini">You're on localhost, so the token connects directly through this server.</p></div>` : ""}
+        ${!local ? `<div class="panel"><h3 style="margin-bottom:8px">Browser blocked?</h3>
+          <p class="mini" style="margin-bottom:8px">Canvas doesn't allow cross-origin API calls. From a hosted page, run the bridge on your Mac:</p>
+          <code class="mini" style="display:block;background:rgba(255,255,255,.04);padding:8px 10px;border-radius:7px">node bridge.mjs</code>
+          <p class="mini" style="margin-top:8px">then set the bridge URL to <b>http://127.0.0.1:8788</b>. The bridge also serves this exact site at that address.</p>
+        </div>` : ""}
+      </div>
+    </div>` : `
     <div class="connect-grid">
       <div class="panel">
         <h3 style="margin-bottom:16px">Three steps</h3>
         <ol class="steps">
           <li><b>Drag this to your bookmarks bar.</b>
             <div style="margin:11px 0"><a class="bookmarklet" id="syncBookmarklet" href="${esc(bookmarklet)}" onclick="return false">Sync Canvas →</a></div>
-            <span class="dim">No bar? ⌘⇧B in Chrome or Brave.</span>
-          </li>
+            <span class="dim">No bar? ⌘⇧B in Chrome or Brave.</span></li>
           <li><b>Open Canvas, signed in.</b><span class="dim">Any course page works.</span></li>
           <li><b>Click the bookmark.</b><span class="dim">A small panel reads your courses, then this tab fills in.</span></li>
         </ol>
@@ -423,27 +483,87 @@
       </div>
       <div class="panel">
         <h3 style="margin-bottom:12px">Status</h3>
-        ${c.courses && c.courses.length ? `<div class="status-ok"><span class="dot-live"></span>${c.demo ? "Sample data loaded" : "Connected"}</div>
-          <p class="muted" style="margin:10px 0 16px">${c.courses.length} classes · ${(c.assignments || []).length} assignments · ${(c.materials || []).length} materials${c.demo ? "" : " · " + timeAgo(c.syncedAt)}</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/">Open Today</a><button class="btn sm ghost" data-act="clear-canvas">${c.demo ? "Remove sample data" : "Disconnect"}</button></div>
-          <p class="mini" style="margin-top:16px">Re-sync any time — notes and study history are kept.</p>`
-        : `<p class="muted">Nothing synced yet. Use the bookmark, or explore with sample data.</p><button class="btn primary sm" style="margin-top:12px" data-act="demo">Load sample data</button>`}
+        ${status}
         <hr class="rule" />
-        <h3 style="margin-bottom:8px">What it reads</h3>
-        <ul class="plain"><li>Classes, teachers, current grades</li><li>Assignments, quizzes, due dates, scores</li><li>Pages, files, modules, syllabus, announcements</li></ul>
-        <p class="mini" style="margin-top:10px">Read-only. It never posts, submits, or changes anything in Canvas.</p>
+        <p class="mini">The bookmark runs inside your Canvas tab, so no token or bridge is needed. It reads only what you can already see.</p>
       </div>
-    </div>
+    </div>`}
+
     <div class="section-head"><h2>Works without Canvas</h2><p>built-in decks</p></div>
     <div class="subject-grid">${subjectCard("apush", S.overall("apush"))}${subjectCard("calc", S.overall("calc"))}</div>`;
   }
 
-  function bindConnect(root) {
-    const bm = $("#syncBookmarklet", root);
-    if (bm) bm.addEventListener("click", (e) => { e.preventDefault(); toast("Drag it to your bookmarks bar, then click it on Canvas"); });
-    root.onclick = (e) => {
+  function bindConnect(root, params = {}) {
+    const setStatus = (msg, kind) => {
+      const el = root.querySelector("#cvStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = kind === "bad" ? "var(--bad)" : kind === "good" ? "var(--good)" : "var(--fog-48)";
+    };
+    const readAuth = () => {
+      const baseEl = root.querySelector("#cvBase");
+      const tokEl = root.querySelector("#cvToken");
+      const proxEl = root.querySelector("#cvProxy");
+      if (!baseEl) return null;
+      let base = "";
+      try { base = window.CanvasClient.normalizeBase(baseEl.value); }
+      catch (e) { setStatus(e.message, "bad"); baseEl.focus(); return null; }
+      baseEl.value = base;
+      const auth = { base, token: tokEl.value.trim(), proxy: (proxEl ? proxEl.value.trim() : "").replace(/\/$/, "") };
+      if (!auth.token) { setStatus("Paste an access token first.", "bad"); tokEl.focus(); return null; }
+      S.db.settings.canvasAuth = auth; S.save();
+      return auth;
+    };
+
+    const connect = async () => {
+      const auth = readAuth();
+      if (!auth) return;
+      const btn = root.querySelector("#cvConnect");
+      btn.disabled = true; btn.textContent = "Testing token…";
+      try {
+        const me = await window.CanvasClient.test(auth);
+        btn.textContent = "Reading Canvas…";
+        const payload = await window.CanvasClient.sync(auth, (msg) => { btn.textContent = msg; });
+        if (me.name && !S.db.profile.name) S.db.profile.name = me.name;
+        S.applyPayload(payload);
+        toast(`Synced ${payload.courses.length} classes`);
+        go("#/");
+      } catch (err) {
+        btn.disabled = false; btn.textContent = "Connect Canvas";
+        if (err.code === "CORS" || err.message === "NETWORK") {
+          setStatus("Canvas blocked the browser request (CORS). Start the bridge with `node bridge.mjs`, then set the bridge URL to http://127.0.0.1:8788 — or use “Sync from a tab”.", "bad");
+        } else {
+          setStatus(err.message, "bad");
+        }
+      }
+    };
+
+    root.onclick = async (e) => {
+      const conn = e.target.closest("[data-conn]")?.dataset.conn;
+      if (conn) { go(`#/connect?tab=${conn}`); return; }
       const act = e.target.closest("[data-act]")?.dataset.act;
-      if (act === "copy-bookmarklet") navigator.clipboard?.writeText(bm.getAttribute("href")).then(() => toast("Link copied"));
+      if (act === "show-token") {
+        const t = root.querySelector("#cvToken");
+        if (t) t.type = t.type === "password" ? "text" : "password";
+        return;
+      }
+      if (e.target.id === "cvConnect") return connect();
+      if (e.target.id === "cvTest") {
+        const auth = readAuth();
+        if (!auth) return;
+        setStatus("Testing…");
+        try {
+          const me = await window.CanvasClient.test(auth);
+          setStatus(`Token works — ${me.name || "Canvas user"}`, "good");
+        } catch (err) {
+          setStatus(err.code === "CORS" ? "Canvas blocked the browser request (CORS). Use the bridge URL or tab sync." : err.message, "bad");
+        }
+        return;
+      }
+      if (act === "copy-bookmarklet") {
+        const bm = root.querySelector("#syncBookmarklet");
+        if (bm) navigator.clipboard?.writeText(bm.getAttribute("href")).then(() => toast("Link copied"));
+      }
       if (act === "demo") { S.loadDemo(); toast("Sample data loaded"); go("#/"); }
       if (act === "clear-canvas") { S.clearCanvas(); refreshChrome(); render(); toast("Canvas data cleared"); }
       if (act === "paste-json") {
@@ -453,11 +573,33 @@
           body.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
           $("#jsonGo", body).addEventListener("click", () => {
             try { const d = JSON.parse($("#jsonBox", body).value); S.applyPayload(d.payload || d); closeModal(); refreshChrome(); render(); toast("Imported"); }
-            catch (e) { toast("Couldn't parse that JSON"); }
+            catch (err) { toast("Couldn't parse that JSON"); }
           });
         });
       }
     };
+
+    const bm = root.querySelector("#syncBookmarklet");
+    if (bm) bm.addEventListener("click", (e) => { e.preventDefault(); toast("Drag it to your bookmarks bar, then click it on Canvas"); });
+
+    // If a local bridge is running, offer it automatically (hosted page → 127.0.0.1).
+    const proxEl = root.querySelector("#cvProxy");
+    if (proxEl && !proxEl.value && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 1800);
+      fetch("http://127.0.0.1:8788/health", { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && d.ok && proxEl) {
+            proxEl.value = "http://127.0.0.1:8788";
+            const hint = root.querySelector("#bridgeHint");
+            if (hint) hint.textContent = "Bridge detected on this Mac — token will route through it.";
+          }
+        })
+        .catch(() => {})
+        .finally(() => clearTimeout(timer));
+    }
+    document.onkeydown = null;
   }
 
   /* ---------------- settings ---------------- */
@@ -504,7 +646,7 @@
     const view = window.Views && window.Views[path];
     let html, init;
     if (view) ({ html, init } = view(params));
-    else if (path === "connect") { html = connectView(); init = bindConnect; }
+    else if (path === "connect") { html = connectView(params); init = (m) => bindConnect(m, params); }
     else if (path === "home") { html = homeView(); init = bindHome; }
     else html = `<div class="empty"><h3>Not found</h3><p>That page doesn't exist. <a class="link" href="#/">Go to Today</a>.</p></div>`;
 

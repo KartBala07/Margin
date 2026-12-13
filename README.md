@@ -16,13 +16,26 @@ Live: https://kartbala07.github.io/Margin/
 
 ## Connecting Canvas
 
-No password and no API token to paste. Canvas doesn't allow browser apps to read its API cross-origin, so the sync runs inside your own Canvas tab:
+Two ways, same data.
 
-1. Open **Canvas** in Settings (`#/connect`).
-2. Drag the **Sync Canvas →** button to your bookmarks bar.
-3. On any Canvas page, click the bookmark. A panel appears while it reads your courses and materials, then Margin fills in.
+### 1. Access token (fastest)
 
-The sync reads, but never writes: courses and grades, assignments and quizzes, pages, files, modules, syllabus, announcements. Everything is stored in your browser's localStorage; nothing is uploaded to a server.
+In Margin → **Canvas** → **Access token**:
+
+1. Canvas → **Account → Settings → New Access Token** (name it “Margin”).
+2. Paste your Canvas URL (`djusd.instructure.com`) and the token.
+3. Connect.
+
+The token is stored only in this browser's localStorage and is sent only to Canvas.
+
+Canvas sends no CORS headers, so browsers can't call its API from a hosted page. Two ways around that:
+
+- **Local bridge (recommended on your Mac):** run `node bridge.mjs` (or double-click **Start Margin Bridge.command**). It serves this site at `http://127.0.0.1:8788` and proxies `/api/canvas`. The hosted page detects the bridge automatically and fills in `http://127.0.0.1:8788`.
+- **Hosted bridge:** deploy `proxy/worker.js` to a free Cloudflare Worker (or any proxy implementing the same contract) and paste its URL under **Advanced · bridge URL**.
+
+### 2. Sync from a Canvas tab
+
+No token or bridge: drag the **Sync Canvas →** bookmarklet to your bookmarks bar and click it while on Canvas. The sync runs inside your own Canvas tab and posts the data to this page.
 
 ## AI features (optional)
 
@@ -31,8 +44,8 @@ Study kits, lecture notes and generated questions work offline with extractive s
 ## Run locally
 
 ```bash
-python3 -m http.server 8893
-# http://127.0.0.1:8893
+node bridge.mjs          # site + Canvas proxy → http://127.0.0.1:8788
+python3 -m http.server 8893   # static only, no token proxying
 ```
 
 No build step. Everything is plain HTML/CSS/JS.

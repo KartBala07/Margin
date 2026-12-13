@@ -15,6 +15,7 @@
     profile: { name: "" },
     settings: {
       ai: { base: "", key: "", model: "" },
+      canvasAuth: { base: "", token: "", proxy: "" },
       examDates: { apush: "", calc: "" },
       dailyGoal: 20,
     },
@@ -43,6 +44,7 @@
         db = Object.assign(blank(), parsed);
         db.settings = Object.assign(blank().settings, parsed.settings || {});
         db.settings.ai = Object.assign(blank().settings.ai, (parsed.settings || {}).ai || {});
+        db.settings.canvasAuth = Object.assign(blank().settings.canvasAuth, (parsed.settings || {}).canvasAuth || {});
         db.canvas = Object.assign(blank().canvas, parsed.canvas || {});
       }
     } catch (e) {
